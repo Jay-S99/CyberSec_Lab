@@ -104,14 +104,13 @@ def load_authenticated_session():
             row, user, failure = validate_session(
                 connection, token, now, refresh=True
             )
-            if failure is None:
-                max_age = session_timeout_minutes(connection) * 60
-                password_change_required = _requires_password_change(
-                    user, row, now, connection
-                )
-        if failure is not None:
-            g.session_expired = failure == "expired"
-            return None
+            if failure is not None:
+                g.session_expired = failure == "expired"
+                return None
+            max_age = session_timeout_minutes(connection) * 60
+            password_change_required = _requires_password_change(
+                user, row, now, connection
+            )
     except sqlite3.Error:
         current_app.logger.error("Session validation could not be completed.")
         return None
@@ -661,15 +660,13 @@ def _commit_password_change(connection, new_password, original_hash, now):
             connection, g.session_token, now
         )
         if failure is None:
-            token, max_age = _replace_password_and_sessions(
+            return _replace_password_and_sessions(
                 connection, row, user, new_password, original_hash, now
             )
-    if failure is not None:
-        g.suppress_session_cookie = True
-        g.refresh_session_cookie = False
-        g.session_expired = failure == "expired"
-        raise CredentialRejected("password_change_conflict")
-    return token, max_age
+    g.suppress_session_cookie = True
+    g.refresh_session_cookie = False
+    g.session_expired = failure == "expired"
+    raise CredentialRejected("password_change_conflict")
 
 
 def _replace_password_and_sessions(
