@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ t('admin.security_alerts') }} - DoomVault{% endblock %}
+{% block admin_content %}
+<div class="page-header admin-page-title">
+  <div>
+    <p class="eyebrow">{{ t('admin.security_alerts_eyebrow') }}</p>
+    <h1>{{ t('admin.security_alerts_heading_one') }} <span>{{ t('admin.security_alerts_heading_two') }}</span></h1>
+    <p>{{ t('admin.security_alerts_intro') }}</p>
+  </div>
+</div>
+
+<div class="security-alert-summary" role="status">
+  <span>{{ t('admin.security_alerts_total', count=alerts|length) }}</span>
+  <span>{{ t('admin.security_alerts_unread_count', count=security_alert_unread_count) }}</span>
+</div>
+
+<div class="data-table-wrap security-alert-table-wrap">
+  <table class="data-table admin-table security-alert-table">
+    <caption class="admin-visually-hidden">{{ t('admin.security_alerts_table_caption') }}</caption>
+    <thead><tr>
+      <th scope="col">{{ t('admin.security_alerts_severity') }}</th>
+      <th scope="col">{{ t('admin.security_alerts_type') }}</th>
+      <th scope="col">{{ t('admin.security_logs_timestamp') }}</th>
+      <th scope="col">{{ t('admin.security_logs_description') }}</th>
+      <th scope="col">{{ t('admin.security_alerts_status') }}</th>
+      <th scope="col">{{ t('admin.security_alerts_actions') }}</th>
+    </tr></thead>
+    <tbody>
+      {% for alert in alerts %}
+      <tr class="{% if not alert.is_read %}security-alert-unread{% endif %}">
+        <td><span class="alert-severity alert-severity-{{ alert.severity|lower }}">{{ t('admin.security_alerts_severity_' ~ alert.severity|lower) }}</span></td>
+        <td><code>{{ alert.rule_id }}</code><br><strong>{{ t('admin.security_alert_' ~ alert.rule_id ~ '_title') }}</strong></td>
+        <td><time datetime="{{ alert.created_at_utc }}">{{ alert.created_at_utc }}</time></td>
+        <td>{{ t('admin.security_alert_' ~ alert.rule_id ~ '_description', count=alert.matching_event_count) }}</td>
+        <td>{% if alert.is_read %}{{ t('admin.security_alerts_read') }}{% else %}<strong>{{ t('admin.security_alerts_unread') }}</strong>{% endif %}</td>
+        <td class="admin-row-actions">
+          <a class="table-action" href="{{ url_for('admin.security_alert_details', alert_id=alert.id) }}">{{ t('admin.security_alerts_view') }}</a>
+          {% if not alert.is_read %}
+          <form method="post" action="{{ url_for('admin.mark_security_alert_read', alert_id=alert.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="button button-ghost" type="submit">{{ t('admin.security_alerts_mark_read') }}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td class="security-log-empty" colspan="6">{{ t('admin.security_alerts_empty') }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
