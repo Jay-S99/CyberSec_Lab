@@ -39,6 +39,7 @@ def create_app(config_class=Config):
     @application.context_processor
     def administration_navigation():
         from security.permissions import can_browse_dossiers, has_permission
+        from security.threat_detection import unread_alert_count
 
         role_name = None
         if g.get("user") is not None:
@@ -47,11 +48,15 @@ def create_app(config_class=Config):
             ).fetchone()
             role_name = role["name"] if role is not None else None
 
+        can_manage_security = has_permission("security.manage")
         return {
             "current_role_name": role_name,
             "can_browse_dossiers": can_browse_dossiers(),
             "can_manage_users": has_permission("users.manage"),
-            "can_manage_security": has_permission("security.manage"),
+            "can_manage_security": can_manage_security,
+            "security_alert_unread_count": (
+                unread_alert_count(get_db()) if can_manage_security else 0
+            ),
             "can_create_dossier": has_permission("dossiers.create"),
             "can_create_incident": has_permission("incidents.create"),
             "can_review_incidents": has_permission("incidents.read_submitted"),

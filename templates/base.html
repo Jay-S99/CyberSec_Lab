@@ -62,7 +62,7 @@
             <a class="{% if request.endpoint == 'dossiers.review' %}is-active{% endif %}"{% if request.endpoint == 'dossiers.review' %} aria-current="page"{% endif %} href="{{ url_for('dossiers.review') }}"><span class="nav-index">05</span>{{ t('nav.dossier_review') }}</a>
           {% endif %}
           {% if can_manage_users or can_manage_security %}
-            <a class="{% if request.blueprint == 'admin' %}is-active{% endif %}"{% if request.blueprint == 'admin' %} aria-current="page"{% endif %} href="{% if can_manage_users %}{{ url_for('admin.index') }}{% else %}{{ url_for('admin.security') }}{% endif %}"><span class="nav-index">06</span>{{ t('common.administration') }}</a>
+            <a class="{% if request.blueprint == 'admin' %}is-active{% endif %}"{% if request.blueprint == 'admin' %} aria-current="page"{% endif %} href="{% if can_manage_users %}{{ url_for('admin.index') }}{% else %}{{ url_for('admin.security') }}{% endif %}"><span class="nav-index">06</span>{{ t('common.administration') }}{% if security_alert_unread_count %}<span class="alert-count" aria-label="{{ t('admin.security_alerts_unread_count', count=security_alert_unread_count) }}">{{ security_alert_unread_count }}</span>{% endif %}</a>
           {% endif %}
         </nav>
         <div class="sidebar-footer">

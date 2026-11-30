@@ -199,6 +199,30 @@ CREATE TABLE IF NOT EXISTS security_events (
     FOREIGN KEY (target_user_id) REFERENCES users (id) ON DELETE RESTRICT
 );
 
+CREATE TABLE IF NOT EXISTS security_alerts (
+    id INTEGER PRIMARY KEY,
+    rule_id TEXT NOT NULL CHECK (
+        rule_id IN ('failed_login_burst', 'mass_account_disabling')
+    ),
+    severity TEXT NOT NULL CHECK (severity IN ('HIGH', 'CRITICAL')),
+    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    description TEXT NOT NULL CHECK (length(trim(description)) > 0),
+    correlation_key TEXT NOT NULL CHECK (length(trim(correlation_key)) > 0),
+    actor_user_id INTEGER,
+    target_user_id INTEGER,
+    triggering_event_id INTEGER NOT NULL UNIQUE,
+    matching_event_count INTEGER NOT NULL CHECK (matching_event_count > 0),
+    evidence_event_ids TEXT NOT NULL,
+    affected_user_ids TEXT NOT NULL,
+    created_at_utc TEXT NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0 CHECK (is_read IN (0, 1)),
+    read_at_utc TEXT,
+    FOREIGN KEY (actor_user_id) REFERENCES users (id) ON DELETE RESTRICT,
+    FOREIGN KEY (target_user_id) REFERENCES users (id) ON DELETE RESTRICT,
+    FOREIGN KEY (triggering_event_id)
+        REFERENCES security_events (id) ON DELETE RESTRICT
+);
+
 CREATE INDEX IF NOT EXISTS idx_users_role_id ON users (role_id);
 CREATE INDEX IF NOT EXISTS idx_password_history_user_created
     ON password_history (user_id, created_at);
@@ -221,6 +245,12 @@ CREATE INDEX IF NOT EXISTS idx_security_events_event_type ON security_events (ev
 CREATE INDEX IF NOT EXISTS idx_security_events_created_at ON security_events (created_at);
 CREATE INDEX IF NOT EXISTS idx_security_events_target_user_id
     ON security_events (target_user_id);
+CREATE INDEX IF NOT EXISTS idx_security_alerts_created_at
+    ON security_alerts (created_at_utc DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_security_alerts_unread
+    ON security_alerts (is_read, created_at_utc DESC);
+CREATE INDEX IF NOT EXISTS idx_security_alerts_correlation
+    ON security_alerts (rule_id, correlation_key, created_at_utc DESC);
 CREATE INDEX IF NOT EXISTS idx_login_throttles_last_failure
     ON login_throttles (last_failure_at);
 CREATE INDEX IF NOT EXISTS idx_login_throttles_locked_until

@@ -79,12 +79,17 @@ def record_security_event(
             """,
             (previous_hash, entry_hash, cursor.lastrowid),
         )
+        if event_type in {"login_failure", "user_blocked", "user_deleted"}:
+            from security.threat_detection import evaluate_security_event
+
+            evaluate_security_event(connection, cursor.lastrowid)
         if owns_transaction:
             connection.commit()
     except Exception:
         if owns_transaction:
             connection.rollback()
         raise
+    return cursor.lastrowid
 
 
 def record_admin_event(connection, actor_id, target_id, event_type, now):

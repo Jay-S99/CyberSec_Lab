@@ -21,6 +21,7 @@ from security.dns_canary import dns_canary_status
 from security.audit_integrity import verify_audit_chain
 from security.permissions import require_permission
 from security.security_log import record_security_event
+from security import threat_detection
 
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -218,6 +219,16 @@ def _render_security_logs(*, values=None, errors=(), status=200):
     )
 
 
+def _render_security_alerts(*, errors=(), status=200):
+    return render_secure_template(
+        "admin/security_alerts.html",
+        status=status,
+        alerts=threat_detection.list_alerts(get_db()),
+        errors=errors,
+        notice=None,
+    )
+
+
 @bp.errorhandler(user_management.UserManagementError)
 def handle_user_management_error(error):
     if error.status == 404:
@@ -367,6 +378,41 @@ def security():
 @require_permission("security.manage")
 def security_logs():
     return _render_security_logs()
+
+
+@bp.get("/security-alerts")
+@require_permission("security.manage")
+def security_alerts():
+    return _render_security_alerts()
+
+
+@bp.get("/security-alerts/<int:alert_id>")
+@require_permission("security.manage")
+def security_alert_details(alert_id):
+    alert = threat_detection.get_alert(get_db(), alert_id)
+    if alert is None:
+        raise NotFound()
+    return render_secure_template(
+        "admin/security_alert_details.html",
+        alert=alert,
+        errors=(),
+        notice=None,
+    )
+
+
+@bp.post("/security-alerts/<int:alert_id>/read")
+@require_permission("security.manage")
+def mark_security_alert_read(alert_id):
+    if not csrf_tokens_match():
+        return _render_security_alerts(
+            errors=(translate("admin.security_alerts_error_csrf"),),
+            status=400,
+        )
+    connection = get_db()
+    with immediate_transaction(connection):
+        if not threat_detection.mark_alert_read(connection, alert_id):
+            raise NotFound()
+    return redirect(url_for("admin.security_alerts"), code=303)
 
 
 @bp.post("/security-logs/export")

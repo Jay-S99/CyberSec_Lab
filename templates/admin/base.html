@@ -12,6 +12,7 @@
     {% if can_manage_security %}
       <a class="{% if request.endpoint in ('admin.security', 'admin.forbidden_words') %}is-active{% endif %}"{% if request.endpoint in ('admin.security', 'admin.forbidden_words') %} aria-current="page"{% endif %} href="{{ url_for('admin.security') }}">{{ t('admin.security_settings') }}</a>
       <a class="{% if request.endpoint in ('admin.security_logs', 'admin.export_security_logs') %}is-active{% endif %}"{% if request.endpoint in ('admin.security_logs', 'admin.export_security_logs') %} aria-current="page"{% endif %} href="{{ url_for('admin.security_logs') }}">{{ t('admin.security_logs') }}</a>
+      <a class="{% if request.endpoint in ('admin.security_alerts', 'admin.security_alert_details') %}is-active{% endif %}"{% if request.endpoint in ('admin.security_alerts', 'admin.security_alert_details') %} aria-current="page"{% endif %} href="{{ url_for('admin.security_alerts') }}">{{ t('admin.security_alerts') }}{% if security_alert_unread_count %}<span class="alert-count" aria-label="{{ t('admin.security_alerts_unread_count', count=security_alert_unread_count) }}">{{ security_alert_unread_count }}</span>{% endif %}</a>
     {% endif %}
   </nav>
 </header>
