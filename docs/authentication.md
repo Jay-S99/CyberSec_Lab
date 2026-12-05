@@ -1,6 +1,6 @@
 # Authentication
 
-DoomVault authenticates people with Argon2id password hashes, one-time temporary credentials, and server-side sessions. Task2.1 hardens the session lifecycle. Task2.2 adds backend RBAC and resource authorization, documented in [authorization.md](authorization.md); session administration screens remain planned.
+DoomVault authenticates people with Argon2id password hashes, one-time temporary credentials, and server-side sessions. Backend RBAC and resource authorization are documented in [authorization.md](authorization.md). Login and password changes additionally require server-side Cloudflare Turnstile verification; login also checks a honeypot and account/IP throttles. See [security monitoring and verification](module3_report.md) for the later protections, recorded evidence, and limitations.
 
 ## Password storage
 
@@ -81,11 +81,22 @@ Open `http://127.0.0.1:5000/login`. Sign in as `ADMIN` with the temporary passwo
 python -m pytest -q
 ```
 
-## Not in this phase
+## Related features and scope
 
-- Role enforcement on requests
-- Dossier and incident authorization
-- An administrator screen for accounts, settings, or the forbidden-word list
-- Session listing, forced logout of other browsers, and a configurable timeout screen
-- English and Polish language switching
-- TOTP, CAPTCHA, and external identity providers
+The application includes [role and resource authorization](authorization.md),
+[account administration](user_management.md), [security-policy controls](security_policies.md),
+[dossier and incident workflows](dossier_workflow.md), and English/Polish language switching.
+The administrative interface also configures the session inactivity timeout.
+These are implemented features rather than future authentication work.
+
+Cloudflare Turnstile is checked before password verification. Development uses
+official test keys by default; production requires non-test keys and allowed
+hostnames. Missing or rejected CAPTCHA responses do not bypass authentication.
+The login honeypot and configurable account/IP throttles complement this check.
+Their recorded behavior is described in the [Module 3 documentation](module3_report.md).
+
+Dedicated session-listing screens, selective logout of other browsers, TOTP,
+and external identity providers are not implemented. Existing account and
+credential mutations can revoke sessions through the documented server-side
+session lifecycle. See the [README testing section](../README.md#testing) for
+the latest recorded regression status; earlier task reports retain historical results.
